@@ -269,6 +269,9 @@ export const RidePage = ({simulate}) => {
 
     },[logger, onContinueRide, onExit, onNewRide, openDialog, ride, state.route, state.state, state.workout]);
 
+    const refOpenSettings = useRef(openSettings)
+    refOpenSettings.current = openSettings
+
     const onDiscardSimulatedRide = useCallback(async () => {
         try {
             // stop listening to state updates (which could trigger re-render)
@@ -465,8 +468,9 @@ export const RidePage = ({simulate}) => {
             .on('view-changed',onViewChanged)
             .on('route-update',onRouteChanged)
             .on('options-update',onOptionsChanged)
-            // a controller button asks for the ride menu (feature toggle CONTROLLER_NAVIGATION)
-            .on('open-menu', () => openSettings());
+            // a controller button asks for the ride menu (feature toggle CONTROLLER_NAVIGATION). Registered once,
+            // so it calls the latest openSettings(), which knows the current ride state (as the ESC hotkey does)
+            .on('open-menu', () => refOpenSettings.current?.());
 
             // TODO: 
             // window.onbeforeunload = this.onAppClose.bind(this)
