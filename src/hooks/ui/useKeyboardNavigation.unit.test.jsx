@@ -172,6 +172,19 @@ describe('useKeyboardNavigation', () => {
         expect(document.activeElement).toBe(screen.getByText('below'))
     })
 
+    test('the arrows move on from a closed drop-down', () => {
+        render(<Navigation>
+            <select data-rect='0,0,200,40' aria-label='segment'><option>A</option><option>B</option></select>
+            <button data-rect='0,100,100,50'>below</button>
+        </Navigation>)
+        const select = screen.getByLabelText('segment')
+        select.focus()
+
+        arrow('ArrowDown')
+        expect(document.activeElement).toBe(screen.getByText('below'))
+        expect(select.value).toBe('A')
+    })
+
     test('leaves all arrows to a text area', () => {
         render(<Navigation>
             <textarea data-rect='0,0,200,80' placeholder='notes' />
