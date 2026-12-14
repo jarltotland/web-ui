@@ -22,12 +22,28 @@ const sendKey = (target, key) => {
     target.dispatchEvent(new KeyboardEvent('keyup', props))
 }
 
+// A drop-down's own list is drawn by the system, outside the page, so the controller cannot
+// move in it: select steps to the next option instead (after the last one, the first again).
+const selectNextOption = (el) => {
+    const options = Array.from(el.options).filter(o => !o.disabled)
+    if (!options.length)
+        return
+    const next = options[(options.indexOf(el.options[el.selectedIndex]) + 1) % options.length]
+
+    // React tracks the value of a select: set it with the native setter so onChange fires
+    const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
+    setValue.call(el, next.value)
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 const select = () => {
     const active = document.activeElement
     if (!active || active === document.body)
         return
 
-    if (active.matches(CLICKABLE))
+    if (active.tagName === 'SELECT')
+        selectNextOption(active)
+    else if (active.matches(CLICKABLE))
         active.click()
     else
         sendKey(active, 'Enter')     // tiles and rows with keyboardClickProps

@@ -61,6 +61,21 @@ describe('onControllerNavigation', () => {
         expect(onClick).toHaveBeenCalledTimes(1)
     })
 
+    test('select steps a focused drop-down to its next option, after the last to the first', () => {
+        const onChange = vi.fn()
+        render(<select aria-label='segment' defaultValue='b' onChange={e => onChange(e.target.value)}>
+            <option value='a'>A</option>
+            <option value='x' disabled>X</option>
+            <option value='b'>B</option>
+        </select>)
+        screen.getByLabelText('segment').focus()
+
+        onControllerNavigation('select')
+        expect(onChange).toHaveBeenLastCalledWith('a')
+        onControllerNavigation('select')
+        expect(onChange).toHaveBeenLastCalledWith('b')
+    })
+
     test('select does nothing when nothing has the focus', () => {
         const onClick = vi.fn()
         render(<button onClick={onClick}>OK</button>)
