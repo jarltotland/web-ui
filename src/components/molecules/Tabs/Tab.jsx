@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import styled from 'styled-components';
 import { AppThemeProvider } from '../../../theme';
+import { keyboardClickProps } from '../../../hooks/ui/useKeyboardNavigation';
 
 const Active = styled.li`
     background: ${props => props.theme?.navbar?.selected?.background||props.theme?.list?.selected?.background};
@@ -51,6 +52,7 @@ export class Tab extends Component {
               <Active
                 className='tab-list-item tab-list-active'
                 onClick={()=>this.onClick()}
+                {...keyboardClickProps(()=>this.onClick())}
               >
                 {label}
               </Active>
@@ -63,6 +65,7 @@ export class Tab extends Component {
             <Inactive
                 className='tab-list-item'
                 onClick={()=>this.onClick()}
+                {...keyboardClickProps(()=>this.onClick())}
               >
                 {label}
               </Inactive>

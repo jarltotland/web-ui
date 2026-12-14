@@ -79,13 +79,16 @@ describe('onControllerNavigation', () => {
         expect(onChange).toHaveBeenLastCalledWith('b')
     })
 
-    test('select does nothing when nothing has the focus', () => {
+    test('select focuses the first element when nothing has the focus, without clicking it', () => {
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 50, right: 100, bottom: 50, x: 0, y: 0 })
         const onClick = vi.fn()
         render(<button onClick={onClick}>OK</button>)
 
         onControllerNavigation('select')
+        expect(document.activeElement).toBe(screen.getByText('OK'))
         expect(onClick).not.toHaveBeenCalled()
         expect(keys).toEqual([])
+        vi.restoreAllMocks()
     })
 
     test('an unknown action does nothing', () => {

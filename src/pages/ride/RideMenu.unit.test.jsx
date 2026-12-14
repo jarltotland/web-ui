@@ -9,15 +9,19 @@ vi.mock('incyclist-services', () => ({
     useRideDisplay: () => ride,
 }))
 vi.mock('../../components/modules/Ride/settings', () => ({
-    ActiveRideSettings: ({ area }) => <div>settings {area}</div>,
+    ActiveRideSettings: ({ area, onOK }) => <div>settings {area} {onOK ? 'esc' : 'no-esc'}</div>,
+}))
+const { navigation } = vi.hoisted(() => ({ navigation: { on: false } }))
+vi.mock('../../hooks/ui/useKeyboardNavigation', () => ({
+    isKeyboardNavigationEnabled: () => navigation.on,
 }))
 
 describe('RideMenu', () => {
-    afterEach(() => { cleanup(); vi.clearAllMocks() })
+    afterEach(() => { cleanup(); vi.clearAllMocks(); navigation.on = false })
 
     test('shows the ride settings with the given props', () => {
         render(<RideMenu area='Ride' />)
-        expect(screen.getByText('settings Ride')).toBeTruthy()
+        expect(screen.getByText('settings Ride no-esc')).toBeTruthy()
     })
 
     test('tells the ride display service while it is shown', () => {
@@ -27,5 +31,17 @@ describe('RideMenu', () => {
 
         unmount()
         expect(ride.onRideMenuClosed).toHaveBeenCalledTimes(1)
+    })
+
+    test('with the arrow navigation, Esc continues the ride', () => {
+        navigation.on = true
+        render(<RideMenu area='Ride' onContinue={vi.fn()} />)
+        expect(screen.getByText('settings Ride esc')).toBeTruthy()
+    })
+
+    test('without Continue (ride finished) Esc does nothing', () => {
+        navigation.on = true
+        render(<RideMenu area='Activity' />)
+        expect(screen.getByText('settings Activity no-esc')).toBeTruthy()
     })
 })

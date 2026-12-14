@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useControllerNavigation } from 'incyclist-services'
+import { moveFocus } from './useKeyboardNavigation'
 
 // Controller buttons (Zwift Click, Play, Ride, ...) outside a ride: incyclist-services decides
 // which button does what (ControllerNavigationService), this hook turns the action into the key
@@ -38,8 +39,11 @@ const selectNextOption = (el) => {
 
 const select = () => {
     const active = document.activeElement
-    if (!active || active === document.body)
+    if (!active || active === document.body) {
+        // nothing has the focus yet (e.g. a dialog was just opened): select focuses the first element
+        moveFocus('ArrowDown')
         return
+    }
 
     if (active.tagName === 'SELECT')
         selectNextOption(active)
