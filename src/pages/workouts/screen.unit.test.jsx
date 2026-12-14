@@ -5,7 +5,10 @@ import { WorkoutsScreen } from './screen'
 
 vi.mock('../../components/molecules/MainPage', () => ({ default: ({ children }) => <div>{children}</div> }))
 vi.mock('../../components/molecules/NavigationBar', () => ({ NavigationBar: () => null }))
-vi.mock('../../hooks/ui/useKey', () => ({ useKey: () => {} }))
+// the page's key handler, so a test can press keys
+const { keys, isHandledByKeyboardNavigation } = vi.hoisted(() => ({ keys: { handler: undefined }, isHandledByKeyboardNavigation: vi.fn(() => false) }))
+vi.mock('../../hooks/ui/useKey', () => ({ useKey: (expected, handler) => { keys.handler = handler } }))
+vi.mock('../../hooks/ui/useKeyboardNavigation', () => ({ isHandledByKeyboardNavigation }))
 
 // Dropzone relies on native drag/drop internals that jsdom lacks - stubbed so a test can hand over a drop
 vi.mock('../../components/molecules', async (importOriginal) => {
@@ -203,5 +206,31 @@ describe('WorkoutsScreen', () => {
         })
         expect(screen.getAllByTestId('workout-graph')).toHaveLength(3)
         expect(screen.getAllByTestId('workout-card-skeleton')).toHaveLength(197)
+    })
+
+    describe('keyboard', () => {
+        afterEach(() => { vi.clearAllMocks() })
+
+        const pressKey = (key) => act(() => { keys.handler({ key, code: key }) })
+
+        test('Down scrolls the list', () => {
+            const { container } = renderScreen({ lists: [] })
+            const div = container.querySelector('.workouts-list-scroll')
+            div.scrollBy = vi.fn()
+
+            pressKey('ArrowDown')
+            expect(div.scrollBy).toHaveBeenCalledTimes(1)
+        })
+
+        test('Down does not scroll when the arrow navigation already moved the focus', () => {
+            isHandledByKeyboardNavigation.mockReturnValueOnce(true)
+            const { container } = renderScreen({ lists: [] })
+            const div = container.querySelector('.workouts-list-scroll')
+            div.scrollBy = vi.fn()
+
+            pressKey('ArrowDown')
+            expect(isHandledByKeyboardNavigation).toHaveBeenCalledWith('ArrowDown')
+            expect(div.scrollBy).not.toHaveBeenCalled()
+        })
     })
 })

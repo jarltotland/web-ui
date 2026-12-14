@@ -133,6 +133,8 @@ export const keyboardClickProps = (onClick) => ({
         if (event.target !== event.currentTarget) return
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
+            // the action itself is logged by the click handler (as for a mouse click)
+            getLogger().logEvent({ message: 'key pressed', key: event.key, eventSource: 'user' })
             onClick?.(event)
         }
     },

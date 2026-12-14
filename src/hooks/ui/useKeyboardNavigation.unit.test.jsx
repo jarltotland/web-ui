@@ -1,13 +1,16 @@
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { isHandledByKeyboardNavigation, keyboardClickProps, useKeyboardNavigation, useSuspendKeyboardNavigation } from './useKeyboardNavigation'
 
+import { isHandledByKeyboardNavigation, keyboardClickProps, moveFocus, useKeyboardNavigation, useSuspendKeyboardNavigation } from './useKeyboardNavigation'
+
+const { logEvent } = vi.hoisted(() => ({ logEvent: vi.fn() }))
 vi.mock('gd-eventlog', () => ({
-    EventLogger: class { logEvent() {} },
+    EventLogger: class { logEvent(...args) { return logEvent(...args) } },
 }))
 
-// jsdom has no layout: give every element with data-rect a position
+// jsdom has no layout: every element with data-rect="left,top,width,height" gets that position,
+// all others are invisible (size 0)
 const mockLayout = () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
         const [left, top, width, height] = (this.dataset?.rect ?? '0,0,0,0').split(',').map(Number)
@@ -15,64 +18,203 @@ const mockLayout = () => {
     })
 }
 
-const App = ({ suspended, onTile }) => {
+const Navigation = ({ children }) => {
     useKeyboardNavigation()
-    return <>
-        {suspended && <Suspend />}
-        <button data-rect='0,0,100,50'>A</button>
-        <button data-rect='150,0,100,50'>B</button>
-        <div data-rect='0,100,100,50' {...keyboardClickProps(onTile)}>Tile</div>
-    </>
+    return children
 }
 const Suspend = () => { useSuspendKeyboardNavigation(); return null }
 
-describe('useKeyboardNavigation', () => {
-    beforeEach(() => { mockLayout() })
-    afterEach(() => { cleanup(); vi.restoreAllMocks(); delete window.activeDialog })
+// A  B
+// Tile
+const Page = ({ onTile }) => <>
+    <button data-rect='0,0,100,50'>A</button>
+    <button data-rect='150,0,100,50'>B</button>
+    <div data-rect='0,100,100,50' {...keyboardClickProps(onTile)}>Tile</div>
+</>
 
-    test('focuses the top left element first, then moves with the arrows', () => {
-        render(<App />)
+const arrow = (key, props = {}) => fireEvent.keyDown(window, { key, ...props })
 
-        fireEvent.keyDown(window, { key: 'ArrowRight' })
-        expect(document.activeElement).toBe(screen.getByText('A'))
+describe('isHandledByKeyboardNavigation', () => {
+    beforeEach(mockLayout)
+    afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks() })
 
-        fireEvent.keyDown(window, { key: 'ArrowRight' })
-        expect(document.activeElement).toBe(screen.getByText('B'))
+    test('true for the key that just moved the focus, false for another key', () => {
+        render(<Navigation><Page /></Navigation>)
+        arrow('ArrowRight')
+
         expect(isHandledByKeyboardNavigation('ArrowRight')).toBe(true)
+        expect(isHandledByKeyboardNavigation('ArrowDown')).toBe(false)
+    })
+})
 
-        fireEvent.keyDown(window, { key: 'ArrowLeft' })
-        fireEvent.keyDown(window, { key: 'ArrowDown' })
+describe('moveFocus', () => {
+    beforeEach(mockLayout)
+    afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks() })
+
+    test('focuses the top left element when nothing has the focus', () => {
+        render(<Page />)
+
+        expect(moveFocus('ArrowDown')).toBe(true)
+        expect(document.activeElement).toBe(screen.getByText('A'))
+    })
+
+    test('moves to the nearest element in the direction', () => {
+        render(<Page />)
+        screen.getByText('A').focus()
+
+        moveFocus('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('B'))
+        moveFocus('ArrowLeft')
+        moveFocus('ArrowDown')
         expect(document.activeElement).toBe(screen.getByText('Tile'))
     })
 
-    test('does nothing while suspended (ride page)', () => {
-        render(<App suspended />)
+    test('stays put and returns false at the edge', () => {
+        render(<Page />)
+        screen.getByText('B').focus()
 
-        fireEvent.keyDown(window, { key: 'ArrowRight' })
+        expect(moveFocus('ArrowRight')).toBe(false)
+        expect(document.activeElement).toBe(screen.getByText('B'))
+    })
+
+    test('keeps the focus inside an open dialog', () => {
+        render(<>
+            <Page />
+            <div className='dialog' data-rect='300,0,400,400'>
+                <button data-rect='320,20,100,50'>OK</button>
+                <button data-rect='450,20,100,50'>Cancel</button>
+            </div>
+        </>)
+        screen.getByText('A').focus()
+
+        moveFocus('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('OK'))
+        moveFocus('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('Cancel'))
+        expect(moveFocus('ArrowRight')).toBe(false)
+    })
+
+    test('skips elements without a size and disabled buttons', () => {
+        render(<>
+            <button data-rect='0,0,100,50'>A</button>
+            <button>hidden</button>
+            <button data-rect='150,0,100,50' disabled>disabled</button>
+            <button data-rect='300,0,100,50'>C</button>
+        </>)
+        screen.getByText('A').focus()
+
+        moveFocus('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('C'))
+    })
+
+    test('ignores keys that are not arrows', () => {
+        render(<Page />)
+        expect(moveFocus('Enter')).toBe(false)
+    })
+})
+
+describe('useSuspendKeyboardNavigation', () => {
+    beforeEach(mockLayout)
+    afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); delete window.activeDialog })
+
+    test('turns the arrow navigation off while mounted', () => {
+        const { rerender } = render(<Navigation><Suspend /><Page /></Navigation>)
+        arrow('ArrowRight')
         expect(document.activeElement).toBe(document.body)
+
+        rerender(<Navigation><Page /></Navigation>)
+        arrow('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('A'))
+    })
+
+    test('keeps it on while a dialog is open', () => {
+        window.activeDialog = 'settings'
+        render(<Navigation><Suspend /><Page /></Navigation>)
+
+        arrow('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('A'))
+    })
+})
+
+describe('useKeyboardNavigation', () => {
+    beforeEach(mockLayout)
+    afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks() })
+
+    test('moves the focus with the arrow keys and logs the key', () => {
+        render(<Navigation><Page /></Navigation>)
+
+        arrow('ArrowRight')
+        arrow('ArrowRight')
+        expect(document.activeElement).toBe(screen.getByText('B'))
+        expect(logEvent).toHaveBeenCalledWith({ message: 'key pressed', key: 'ArrowRight', eventSource: 'user' })
     })
 
     test('ignores arrows with a modifier', () => {
-        render(<App />)
+        render(<Navigation><Page /></Navigation>)
 
-        fireEvent.keyDown(window, { key: 'ArrowRight', ctrlKey: true })
+        arrow('ArrowRight', { ctrlKey: true })
+        arrow('ArrowRight', { altKey: true })
+        expect(document.activeElement).toBe(document.body)
+        expect(logEvent).not.toHaveBeenCalled()
+    })
+
+    test('leaves Left/Right to a text field, but Up/Down leave a single line field', () => {
+        render(<Navigation>
+            <input data-rect='0,0,200,40' placeholder='search' />
+            <button data-rect='0,100,100,50'>below</button>
+        </Navigation>)
+        const input = screen.getByPlaceholderText('search')
+        input.focus()
+
+        arrow('ArrowRight')
+        expect(document.activeElement).toBe(input)
+        arrow('ArrowDown')
+        expect(document.activeElement).toBe(screen.getByText('below'))
+    })
+
+    test('leaves all arrows to a text area', () => {
+        render(<Navigation>
+            <textarea data-rect='0,0,200,80' placeholder='notes' />
+            <button data-rect='0,100,100,50'>below</button>
+        </Navigation>)
+        const area = screen.getByPlaceholderText('notes')
+        area.focus()
+
+        arrow('ArrowDown')
+        expect(document.activeElement).toBe(area)
+    })
+
+    test('does nothing when a component already handled the key', () => {
+        render(<Navigation><Page /></Navigation>)
+        const event = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true })
+        event.preventDefault()
+
+        window.dispatchEvent(event)
         expect(document.activeElement).toBe(document.body)
     })
 })
 
 describe('keyboardClickProps', () => {
-    afterEach(cleanup)
+    afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-    test('Enter and Space activate the element', () => {
+    test('makes the element focusable as a button', () => {
+        render(<div {...keyboardClickProps(vi.fn())}>Tile</div>)
+        const tile = screen.getByRole('button')
+
+        expect(tile.getAttribute('tabindex')).toBe('0')
+    })
+
+    test('Enter and Space activate the element and are logged, other keys not', () => {
         const onClick = vi.fn()
         render(<div {...keyboardClickProps(onClick)}>Tile</div>)
         const tile = screen.getByRole('button')
 
-        expect(tile.getAttribute('tabindex')).toBe('0')
         fireEvent.keyDown(tile, { key: 'Enter' })
         fireEvent.keyDown(tile, { key: ' ' })
         fireEvent.keyDown(tile, { key: 'a' })
         expect(onClick).toHaveBeenCalledTimes(2)
+        expect(logEvent).toHaveBeenCalledWith({ message: 'key pressed', key: 'Enter', eventSource: 'user' })
+        expect(logEvent).toHaveBeenCalledTimes(2)
     })
 
     test('ignores keys from a child element', () => {

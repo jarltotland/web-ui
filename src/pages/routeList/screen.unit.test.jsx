@@ -34,6 +34,9 @@ vi.mock('../../components/molecules', async (importOriginal) => {
     }
 })
 
+const { isHandledByKeyboardNavigation } = vi.hoisted(() => ({ isHandledByKeyboardNavigation: vi.fn(() => false) }))
+vi.mock('../../hooks/ui/useKeyboardNavigation', () => ({ isHandledByKeyboardNavigation }))
+
 import { RouteListScreen } from './screen'
 import { DEFAULT_FILTERS } from '../../components/modules/routeSelection/UploadCard/summary'
 
@@ -362,6 +365,17 @@ describe('RouteListScreen', () => {
             expect(tops[1]).toBeGreaterThan(0)
             expect(tops[2]).toBeLessThan(0)
             expect(tops[3]).toBeLessThan(0)
+        })
+
+        test('arrow keys do not scroll when the arrow navigation already moved the focus', () => {
+            isHandledByKeyboardNavigation.mockReturnValueOnce(true)
+            render(<RouteListScreen {...baseProps} />)
+            const table = screen.getByTestId('routes-table')
+            table.scrollBy = vi.fn()
+
+            keyUp('ArrowDown')
+            expect(isHandledByKeyboardNavigation).toHaveBeenCalledWith('ArrowDown')
+            expect(table.scrollBy).not.toHaveBeenCalled()
         })
 
         test('arrow keys do not scroll while typing in the search box', () => {

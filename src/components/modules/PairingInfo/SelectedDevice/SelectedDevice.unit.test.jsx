@@ -96,3 +96,25 @@ describe('SelectedDevice T16 (switched off, device remembered)', ()=> {
         expect(queryByText(container, '212')).toBeNull()
     })
 })
+
+describe('SelectedDevice keyboard', ()=> {
+
+    test('the tile can be reached with the keyboard and Enter selects it', ()=> {
+        const onClick = vi.fn()
+        const { getByText } = render(<SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={onClick} />)
+        const tile = getByText('Resistance').parentElement
+
+        expect(tile.getAttribute('role')).toBe('button')
+        expect(tile.getAttribute('tabindex')).toBe('0')
+        fireEvent.keyDown(tile, { key: 'Enter' })
+        expect(onClick).toHaveBeenCalledWith('control')
+    })
+
+    test('Enter on the toggle does not select the tile', ()=> {
+        const onClick = vi.fn()
+        const { getByRole } = render(<SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={onClick} onUnselect={vi.fn()} />)
+
+        fireEvent.keyDown(getByRole('switch'), { key: 'Enter' })
+        expect(onClick).not.toHaveBeenCalled()
+    })
+})

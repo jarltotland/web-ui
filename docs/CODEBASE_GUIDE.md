@@ -378,6 +378,30 @@ If no existing atom fits, the new control belongs in `atoms/` (or `molecules/` i
 composes several atoms) so the rest of the app can reuse it too — not inlined as a
 one-off inside the page/component that happens to need it first.
 
+## Keyboard navigation
+
+At the bike there is often only a keyboard (or a controller that sends keys), so everything
+outside a ride can be used without a mouse. `useKeyboardNavigation()` (mounted once in
+`App.jsx`) moves the focus with the arrow keys to the nearest focusable element in that
+direction (`src/utils/spatialNavigation.js`), Enter/Space activate it, and Esc goes back where
+the dialogs and pages already handle it. While a dialog is open, the focus stays inside it.
+
+What this means for new code:
+
+- **Use the atoms.** `Button` (and everything built on it, like `Icon`) is a native button: it
+  is focusable, Enter clicks it, and it has its own focus style.
+- **A clickable element that is not a button** (a tile, a table row) gets
+  `keyboardClickProps(onClick)` (`src/hooks/ui`): `tabIndex`, `role="button"`, and Enter/Space
+  calling the same handler as the click. Don't hand-roll `tabIndex`/`onKeyDown` for this.
+- **Focus style:** `KeyboardFocusStyle` (atoms) outlines focused tiles and rows in the theme's
+  focus colour (`palette.focus` in the redesign). Don't remove the outline with
+  `outline: none` without a `:focus-visible` replacement.
+- **Pages that use the arrows themselves** call `useSuspendKeyboardNavigation()` (the ride page
+  does). Dialogs opened there are still navigable.
+- **Pages that scroll on Up/Down** (`useKey`) skip the key when
+  `isHandledByKeyboardNavigation(key)` is true: the focus has already moved and was scrolled
+  into view.
+
 ## Other conventions worth knowing
 
 - **Functional components only** — no class components in new code.
