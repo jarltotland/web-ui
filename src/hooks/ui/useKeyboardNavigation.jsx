@@ -16,11 +16,12 @@ const FOCUSABLE = [
     '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-// text fields keep their arrows (cursor), except Up/Down in a single line field
+// text fields keep their arrows (cursor), except Up/Down in a single line field. A closed
+// drop-down (select) does not: the arrows move on, Enter opens it.
 const isTextField = (el) => {
     if (!el) return false
     const tag = el.tagName
-    if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true
+    if (tag === 'TEXTAREA' || el.isContentEditable) return true
     if (tag !== 'INPUT') return false
     const type = (el.getAttribute('type') ?? 'text').toLowerCase()
     return !['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file'].includes(type)
