@@ -386,6 +386,12 @@ outside a ride can be used without a mouse. `useKeyboardNavigation()` (mounted o
 direction (`src/utils/spatialNavigation.js`), Enter/Space activate it, and Esc goes back where
 the dialogs and pages already handle it. While a dialog is open, the focus stays inside it.
 
+Controller buttons (Zwift Click, Play, Ride, ...) navigate the same way outside a ride:
+`ControllerNavigationService` in `incyclist-services` decides which button does what (direction
+buttons move, A selects, B goes back) and is paused during a ride, where the buttons shift.
+`useControllerNavigationKeys()` (also mounted in `App.jsx`) turns its actions into the same
+keys, so everything below applies to the controller too.
+
 What this means for new code:
 
 - **Use the atoms.** `Button` (and everything built on it, like `Icon`) is a native button: it

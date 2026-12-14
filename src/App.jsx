@@ -8,7 +8,7 @@ import { UpdateChecker } from './components/modules';
 import { MapsApiLoader,MessageBox,MonitorOnlineStatus,MainPage } from './components/molecules';
 import { NavigationBridge } from './components/modules';
 import { ErrorBoundary, KeyboardFocusStyle } from './components/atoms';
-import { useInitAppTheme, useKeyboardNavigation, usePlatformIntegration } from './hooks';
+import { useControllerNavigationKeys, useInitAppTheme, useKeyboardNavigation, usePlatformIntegration } from './hooks';
 import NativeUiService from './bindings/native-ui';
 import { api, hasFeature, sleep } from './utils';
 
@@ -18,6 +18,7 @@ export const App = ()=> {
     const service = useIncyclist()
     useInitAppTheme()
     useKeyboardNavigation()
+    useControllerNavigationKeys()
     const {platform} = usePlatformIntegration()
 
     const [initialized, setInitialized] = useState(false)
