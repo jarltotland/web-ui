@@ -9,6 +9,7 @@ import { DisplayTypeSelection } from "../../components/molecules/Lists/DisplayTy
 import { WORKOUT_IMPORT_FILTERS } from "../../components/modules/workout/WorkoutImport/WorkoutImportDialogView"
 import { Column, Row } from "../../components/atoms/layout/View"
 import { useKey } from "../../hooks/ui/useKey"
+import { isHandledByKeyboardNavigation } from "../../hooks/ui/useKeyboardNavigation"
 import { AppThemeProvider } from "../../theme"
 import { scrollbar } from "../../utils/scrollbar"
 import { NavigationBar } from "../../components/molecules/NavigationBar"
@@ -416,6 +417,9 @@ export const WorkoutsScreen = ({
     }
 
     const onKey = (info) => {
+        // the arrow navigation has already moved the focus (and scrolled it into view)
+        if (isHandledByKeyboardNavigation(info.key))
+            return
         switch (info.code) {
             case UP: scroll(-1, false); break
             case PAGE_UP: scroll(-1, true); break

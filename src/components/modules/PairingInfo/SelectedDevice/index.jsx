@@ -4,6 +4,7 @@ import AppTheme from '../../../../theme';
 import { ContainerTitle } from '../../../atoms/Title';
 import { ConnectionStatus } from '../ConnectionStatus';
 import { AwaitedFrame, hoverFrame, tileSize } from '../tile';
+import { keyboardClickProps } from '../../../../hooks';
 
 const style  = AppTheme.get().devices;
 
@@ -111,7 +112,7 @@ export const SelectedDevice = ( {title, capability, value, unit, deviceName, ima
     const roleFirst = trainerRole==='trainer'
 
     return (
-        <Container background={background} $compact={compact} onClick={ onContainerClicked}>
+        <Container background={background} $compact={compact} onClick={ onContainerClicked} {...keyboardClickProps(onContainerClicked)}>
             <ContainerTitle size='2.5vh'  bold={true}>{title??capability} </ContainerTitle>
             <DeviceName>
                 {roleFirst ? role : null}

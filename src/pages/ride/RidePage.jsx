@@ -4,7 +4,7 @@ import { useRideDisplay, waitNextTick } from "incyclist-services";
 
 import NativeUiService from "../../bindings/native-ui";
 import { CyclingModeIndication, DialogLauncher } from "../../components/molecules";
-import { usePageLogger, useKey, useUnmountEffect } from "../../hooks";
+import { usePageLogger, useKey, useSuspendKeyboardNavigation, useUnmountEffect } from "../../hooks";
 import { PAGE_ID, cameraSound, WorkoutRidePage } from "./workout/WorkoutRidePage";
 import { FollowRouteRidePage } from "./follow-route";
 import { copyPropsExcluding } from "../../utils";
@@ -482,6 +482,8 @@ export const RidePage = ({simulate}) => {
     // page and dialog helpers
     const disabled = state.disabledHotkeys
     const hotkeys = disabled ? defaultHotkeys.filter( h => !disabled.includes(h)) : defaultHotkeys
+
+    useSuspendKeyboardNavigation()
 
     useKey(
         hotkeys.map(h=>h.key),

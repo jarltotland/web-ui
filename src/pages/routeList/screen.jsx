@@ -14,6 +14,7 @@ import { RouteFilterPanel } from "../../components/modules/Search/FilterPanel"
 import { ActiveImportRow } from "../../components/modules/Search/ActiveImportRow"
 import { DEFAULT_FILTERS } from "../../components/modules/routeSelection/UploadCard/summary"
 import { useKey } from "../../hooks/ui/useKey"
+import { isHandledByKeyboardNavigation } from "../../hooks/ui/useKeyboardNavigation"
 import { CONTENT_PADDING, DROP_OVERLAY_TITLE, FREE_RIDE_TOOLTIP, SORT_OPTIONS, getDropOverlayHint, getFilterChips, getHeaderLayout } from "./utils"
 
 const UP = 'ArrowUp'
@@ -348,6 +349,9 @@ export const RouteListScreen = ({
     }
 
     const onScrollKey = (info) => {
+        // the arrow navigation has already moved the focus (and scrolled it into view)
+        if (isHandledByKeyboardNavigation(info.key))
+            return
         if (isFormField(document.activeElement))
             return
 

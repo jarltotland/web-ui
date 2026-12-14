@@ -5,6 +5,7 @@ import styled from "styled-components"
 import { VideoCard } from "../../components/modules/routeSelection/VideoCard"
 import { Column, Row } from "../../components/atoms/layout/View"
 import { useKey } from "../../hooks/ui/useKey"
+import { isHandledByKeyboardNavigation } from "../../hooks/ui/useKeyboardNavigation"
 import { useMouseSwipe } from "../../hooks/ui/useMouseSwipe"
 import { FreeRideCard } from "../../components/modules/routeSelection/FreeRideCard"
 import { UploadCard } from "../../components/modules/routeSelection/UploadCard"
@@ -160,6 +161,9 @@ export const RoutesScreen =  /*forwardRef(*/
 
 
     const onKey = ( info)=> {
+        // the arrow navigation has already moved the focus (and scrolled it into view)
+        if (isHandledByKeyboardNavigation(info.key))
+            return
             switch (info.code) {
                 case UP: 
                 case PAGE_UP:

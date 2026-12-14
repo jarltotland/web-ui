@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import AppTheme from '../../../../theme';
 import { ContainerTitle } from '../../../atoms/Title';
 import { AwaitedFrame, hoverFrame, tileSize } from '../tile';
+import { keyboardClickProps } from '../../../../hooks';
 
 const style  = AppTheme.get().devices;
 
@@ -67,7 +68,7 @@ export const SearchingDevice = ( {title, capability, awaited, helpText, footer, 
     }
 
     return (
-        <Container onClick={ onContainerClicked} $compact={compact}>
+        <Container onClick={ onContainerClicked} {...keyboardClickProps(onContainerClicked)} $compact={compact}>
             <ContainerTitle size='2.5vh' bold={true}>{title ?? capability} </ContainerTitle>
 
             <HelpText>{helpText}</HelpText>

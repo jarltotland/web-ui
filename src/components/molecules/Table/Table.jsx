@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import styled, { css } from 'styled-components';
 import { scrollbar } from '../../../utils/scrollbar';
+import { keyboardClickProps } from '../../../hooks/ui/useKeyboardNavigation';
 import {TrashIcon,PencilIcon ,ChevronDownIcon,ChevronUpIcon  } from '@primer/octicons-react'
 import { AppThemeProvider } from '../../../theme';
 
@@ -396,7 +397,8 @@ export class Table extends Component {
                                 <BodyRow id={`${name}-${i}`} key={record.id||i} selected={i===selected}  height={rowHeight}
                                     onMouseEnter= { ()=> this.onMouseEnter(i)}
                                     onMouseLeave= { ()=> this.onMouseLeave(i)}
-                                    onClick={ event => {this.onCategorySelected(record.category)}}>
+                                    onClick={ event => {this.onCategorySelected(record.category)}}
+                                    {...keyboardClickProps(() => this.onCategorySelected(record.category))}>
                                 { 
                                         <CategoryCell colSpan={cntColumns}>
                                             <div>
@@ -415,7 +417,8 @@ export class Table extends Component {
                                 <BodyRow id={`${name}-${i}`} key={record.id||i} selected={record.selected} height={rowHeight}
                                     onMouseEnter= { ()=> this.onMouseEnter(i)}
                                     onMouseLeave= { ()=> this.onMouseLeave(i)}
-                                    onClick={ event => this.onItemSelected(record.id===undefined ? i : record.id)}>
+                                    onClick={ event => this.onItemSelected(record.id===undefined ? i : record.id)}
+                                    {...keyboardClickProps(() => this.onItemSelected(record.id===undefined ? i : record.id))}>
                                 { 
                                     getValues(record).map( (dataPoint,j) => (
                                         <Cell key={j}   
