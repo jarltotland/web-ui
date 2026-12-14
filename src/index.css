@@ -11,10 +11,3 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;
 }
-
-/* Keyboard navigation (useKeyboardNavigation): show where the focus is. Buttons have their own style. */
-[role="button"]:focus-visible,
-[tabindex]:not([tabindex="-1"]):focus-visible {
-  outline: 3px solid #ffd60a;
-  outline-offset: -3px;
-}

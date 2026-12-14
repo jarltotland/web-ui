@@ -7,7 +7,7 @@ import {AppLoadingPage,ActivitiesPage,RidePage, PairingPage,RouteListPage,ExitPa
 import { UpdateChecker } from './components/modules';
 import { MapsApiLoader,MessageBox,MonitorOnlineStatus,MainPage } from './components/molecules';
 import { NavigationBridge } from './components/modules';
-import { ErrorBoundary } from './components/atoms';
+import { ErrorBoundary, KeyboardFocusStyle } from './components/atoms';
 import { useInitAppTheme, useKeyboardNavigation, usePlatformIntegration } from './hooks';
 import NativeUiService from './bindings/native-ui';
 import { api, hasFeature, sleep } from './utils';
@@ -97,6 +97,7 @@ export const App = ()=> {
     return (
         <ErrorBoundary debug>
             <MonitorOnlineStatus loading={<AppLoadingPage/>}> 
+                <KeyboardFocusStyle/>
                 <MapsApiLoader/>
                 <UpdateChecker/>
                 <MemoryRouter>
