@@ -12,7 +12,7 @@ import { FreeRideRidePage } from "./free-ride";
 import { VideoRidePage } from "./video/VideoPage";
 import { MainArea } from "./atoms";
 import { Center, Loader } from "../../components/atoms";
-import { ActiveRideSettings } from "../../components/modules/Ride/settings";
+import { RideMenu } from "./RideMenu";
 import { RideViewRestrictionDialog } from "../../components/modules/Ride/restriction";
 
 
@@ -255,7 +255,7 @@ export const RidePage = ({simulate}) => {
             }
 
 
-            openDialog(ActiveRideSettings, {
+            openDialog(RideMenu, {
                 area: selected , hidden, ...additionalProps,
                 onSettingsChanged,
                 onNew: onNewRide, onExit, onContinue: onContinueRide,
@@ -464,7 +464,9 @@ export const RidePage = ({simulate}) => {
             .on('cycling-mode-toggle', onCyclingModeToggled)
             .on('view-changed',onViewChanged)
             .on('route-update',onRouteChanged)
-            .on('options-update',onOptionsChanged);
+            .on('options-update',onOptionsChanged)
+            // a controller button asks for the ride menu (feature toggle CONTROLLER_NAVIGATION)
+            .on('open-menu', () => openSettings());
 
             // TODO: 
             // window.onbeforeunload = this.onAppClose.bind(this)
