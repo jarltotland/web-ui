@@ -1,11 +1,17 @@
 import { useEffect } from 'react'
 import { EventLogger } from 'gd-eventlog'
+import { useAppState } from 'incyclist-services'
 import { DIRECTIONS, findFirst, findNextInDirection } from '../../utils/spatialNavigation'
 
 // Arrow key navigation for the whole app, for riders who only have a keyboard (or a controller
 // that sends keys) at the bike: the arrows move the focus to the nearest element in that
 // direction, Enter/Space activate it (natively for buttons, via keyboardClickProps for tiles),
 // Esc goes back where the dialogs and pages already handle it.
+//
+// Only on if the user has set the feature toggle KEYBOARD_NAVIGATION (or CONTROLLER_NAVIGATION,
+// which uses it): otherwise the app behaves as before.
+
+const FEATURE_TOGGLES = ['KEYBOARD_NAVIGATION', 'CONTROLLER_NAVIGATION']
 
 const FOCUSABLE = [
     'button:not([disabled])',
@@ -43,6 +49,7 @@ const getScope = () => {
     return document.body
 }
 
+let enabled = false
 let suspendCount = 0
 let lastHandled = { key: undefined, ts: 0 }
 let logger
@@ -51,6 +58,12 @@ const getLogger = () => {
     logger = logger ?? new EventLogger('KeyboardNavigation')
     return logger
 }
+
+/**
+ * true if the user has turned the arrow navigation on (feature toggle KEYBOARD_NAVIGATION or
+ * CONTROLLER_NAVIGATION). Known once the app has rendered (useKeyboardNavigation).
+ */
+export const isKeyboardNavigationEnabled = () => enabled
 
 /**
  * true if the arrow navigation has just moved the focus with this key: pages that also react on
@@ -98,8 +111,19 @@ export const useSuspendKeyboardNavigation = () => {
     }, [])
 }
 
+/**
+ * The arrow navigation for the whole app (used once, in App), if the user has turned it on.
+ * Returns true if it is on.
+ */
 export const useKeyboardNavigation = () => {
+    const appState = useAppState()
+    // read while rendering: keyboardClickProps() of the child components needs it in their render
+    enabled = FEATURE_TOGGLES.some(feature => appState.hasFeature(feature))
+    const active = enabled
+
     useEffect(() => {
+        if (!active) return
+
         const onKeyDown = (event) => {
             if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
             if (!DIRECTIONS[event.key]) return
@@ -120,23 +144,31 @@ export const useKeyboardNavigation = () => {
 
         window.addEventListener('keydown', onKeyDown, false)
         return () => window.removeEventListener('keydown', onKeyDown, false)
-    }, [])
+    }, [active])
+
+    return active
 }
 
 /**
  * Props that make a clickable non-button element (a tile, a table row) reachable with the arrow
- * keys and Tab, and activate it with Enter or Space like a button.
+ * keys and Tab, and activate it with Enter or Space like a button. No props (the element stays
+ * as it was) if the arrow navigation is off.
  */
-export const keyboardClickProps = (onClick) => ({
-    tabIndex: 0,
-    role: 'button',
-    onKeyDown: (event) => {
-        if (event.target !== event.currentTarget) return
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            // the action itself is logged by the click handler (as for a mouse click)
-            getLogger().logEvent({ message: 'key pressed', key: event.key, eventSource: 'user' })
-            onClick?.(event)
-        }
-    },
-})
+export const keyboardClickProps = (onClick) => {
+    // without the arrow navigation, the element stays as it was (no Tab stop)
+    if (!enabled) return {}
+
+    return {
+        tabIndex: 0,
+        role: 'button',
+        onKeyDown: (event) => {
+            if (event.target !== event.currentTarget) return
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                // the action itself is logged by the click handler (as for a mouse click)
+                getLogger().logEvent({ message: 'key pressed', key: event.key, eventSource: 'user' })
+                onClick?.(event)
+            }
+        },
+    }
+}

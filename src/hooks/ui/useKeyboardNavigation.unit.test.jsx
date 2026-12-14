@@ -2,12 +2,19 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
-import { isHandledByKeyboardNavigation, keyboardClickProps, moveFocus, useKeyboardNavigation, useSuspendKeyboardNavigation } from './useKeyboardNavigation'
+import { isHandledByKeyboardNavigation, isKeyboardNavigationEnabled, keyboardClickProps, moveFocus, useKeyboardNavigation, useSuspendKeyboardNavigation } from './useKeyboardNavigation'
 
 const { logEvent } = vi.hoisted(() => ({ logEvent: vi.fn() }))
 vi.mock('gd-eventlog', () => ({
     EventLogger: class { logEvent(...args) { return logEvent(...args) } },
 }))
+
+// the feature toggles the user has set
+const { features } = vi.hoisted(() => ({ features: new Set() }))
+vi.mock('incyclist-services', () => ({
+    useAppState: () => ({ hasFeature: (feature) => features.has(feature) }),
+}))
+beforeEach(() => { features.clear(); features.add('KEYBOARD_NAVIGATION') })
 
 // jsdom has no layout: every element with data-rect="left,top,width,height" gets that position,
 // all others are invisible (size 0)
@@ -52,14 +59,14 @@ describe('moveFocus', () => {
     afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks() })
 
     test('focuses the top left element when nothing has the focus', () => {
-        render(<Page />)
+        render(<Navigation><Page /></Navigation>)
 
         expect(moveFocus('ArrowDown')).toBe(true)
         expect(document.activeElement).toBe(screen.getByText('A'))
     })
 
     test('moves to the nearest element in the direction', () => {
-        render(<Page />)
+        render(<Navigation><Page /></Navigation>)
         screen.getByText('A').focus()
 
         moveFocus('ArrowRight')
@@ -70,7 +77,7 @@ describe('moveFocus', () => {
     })
 
     test('stays put and returns false at the edge', () => {
-        render(<Page />)
+        render(<Navigation><Page /></Navigation>)
         screen.getByText('B').focus()
 
         expect(moveFocus('ArrowRight')).toBe(false)
@@ -108,7 +115,7 @@ describe('moveFocus', () => {
     })
 
     test('ignores keys that are not arrows', () => {
-        render(<Page />)
+        render(<Navigation><Page /></Navigation>)
         expect(moveFocus('Enter')).toBe(false)
     })
 })
@@ -139,6 +146,26 @@ describe('useSuspendKeyboardNavigation', () => {
 describe('useKeyboardNavigation', () => {
     beforeEach(mockLayout)
     afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks() })
+
+    test.each(['KEYBOARD_NAVIGATION', 'CONTROLLER_NAVIGATION'])('is on with the feature toggle %s', (feature) => {
+        features.clear()
+        features.add(feature)
+        render(<Navigation><Page /></Navigation>)
+        arrow('ArrowRight')
+
+        expect(isKeyboardNavigationEnabled()).toBe(true)
+        expect(document.activeElement).toBe(screen.getByText('A'))
+    })
+
+    test('is off without a feature toggle: the arrows do nothing, nothing is logged', () => {
+        features.clear()
+        render(<Navigation><Page /></Navigation>)
+        arrow('ArrowRight')
+
+        expect(isKeyboardNavigationEnabled()).toBe(false)
+        expect(document.activeElement).toBe(document.body)
+        expect(logEvent).not.toHaveBeenCalled()
+    })
 
     test('moves the focus with the arrow keys and logs the key', () => {
         render(<Navigation><Page /></Navigation>)
@@ -210,8 +237,10 @@ describe('useKeyboardNavigation', () => {
 describe('keyboardClickProps', () => {
     afterEach(() => { cleanup(); vi.clearAllMocks() })
 
+    const Tile = ({ onClick, children = 'Tile' }) => <div {...keyboardClickProps(onClick)}>{children}</div>
+
     test('makes the element focusable as a button', () => {
-        render(<div {...keyboardClickProps(vi.fn())}>Tile</div>)
+        render(<Navigation><Tile onClick={vi.fn()} /></Navigation>)
         const tile = screen.getByRole('button')
 
         expect(tile.getAttribute('tabindex')).toBe('0')
@@ -219,7 +248,7 @@ describe('keyboardClickProps', () => {
 
     test('Enter and Space activate the element and are logged, other keys not', () => {
         const onClick = vi.fn()
-        render(<div {...keyboardClickProps(onClick)}>Tile</div>)
+        render(<Navigation><Tile onClick={onClick} /></Navigation>)
         const tile = screen.getByRole('button')
 
         fireEvent.keyDown(tile, { key: 'Enter' })
@@ -232,9 +261,21 @@ describe('keyboardClickProps', () => {
 
     test('ignores keys from a child element', () => {
         const onClick = vi.fn()
-        render(<div {...keyboardClickProps(onClick)}><button>inner</button></div>)
+        render(<Navigation><Tile onClick={onClick}><button>inner</button></Tile></Navigation>)
 
         fireEvent.keyDown(screen.getByText('inner'), { key: 'Enter' })
+        expect(onClick).not.toHaveBeenCalled()
+    })
+
+    test('leaves the element as it was when the arrow navigation is off', () => {
+        features.clear()
+        const onClick = vi.fn()
+        render(<Navigation><Tile onClick={onClick} /></Navigation>)
+        const tile = screen.getByText('Tile')
+
+        expect(tile.getAttribute('tabindex')).toBeNull()
+        expect(tile.getAttribute('role')).toBeNull()
+        fireEvent.keyDown(tile, { key: 'Enter' })
         expect(onClick).not.toHaveBeenCalled()
     })
 })

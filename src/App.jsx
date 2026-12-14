@@ -17,7 +17,7 @@ export const App = ()=> {
 
     const service = useIncyclist()
     useInitAppTheme()
-    useKeyboardNavigation()
+    const keyboardNavigation = useKeyboardNavigation()
     useControllerNavigationKeys()
     const {platform} = usePlatformIntegration()
 
@@ -98,7 +98,7 @@ export const App = ()=> {
     return (
         <ErrorBoundary debug>
             <MonitorOnlineStatus loading={<AppLoadingPage/>}> 
-                <KeyboardFocusStyle/>
+                {keyboardNavigation ? <KeyboardFocusStyle/> : null}
                 <MapsApiLoader/>
                 <UpdateChecker/>
                 <MemoryRouter>

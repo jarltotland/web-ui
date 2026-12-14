@@ -386,11 +386,18 @@ outside a ride can be used without a mouse. `useKeyboardNavigation()` (mounted o
 direction (`src/utils/spatialNavigation.js`), Enter/Space activate it, and Esc goes back where
 the dialogs and pages already handle it. While a dialog is open, the focus stays inside it.
 
+It is off by default: the user turns it on with the feature toggle `KEYBOARD_NAVIGATION` (or
+`CONTROLLER_NAVIGATION`, which needs it) in the app settings. Off, the app behaves exactly as
+before: no arrow listener, `keyboardClickProps()` returns no props, no `KeyboardFocusStyle`.
+
 Controller buttons (Zwift Click, Play, Ride, ...) navigate the same way outside a ride:
 `ControllerNavigationService` in `incyclist-services` decides which button does what (direction
 buttons move, A selects, B goes back) and is paused during a ride, where the buttons shift.
 `useControllerNavigationKeys()` (also mounted in `App.jsx`) turns its actions into the same
-keys, so everything below applies to the controller too.
+keys, so everything below applies to the controller too. This needs the feature toggle
+`CONTROLLER_NAVIGATION`; with it, the controller also navigates the ride menu while a ride is
+paused, and a Zwift Click v2 uses Y (show/hide overlays) and B (pause, opens the ride menu)
+during the ride (`RideDisplayService` in `incyclist-services`).
 
 What this means for new code:
 

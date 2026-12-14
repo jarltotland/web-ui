@@ -1,7 +1,17 @@
 import React from 'react'
-import { describe, test, expect, vi } from 'vitest'
+import { describe, test, expect, vi, afterEach } from 'vitest'
 import { render, queryByText, fireEvent } from '@testing-library/react'
 import { SelectedDevice } from './index'
+import { useKeyboardNavigation } from '../../../../hooks/ui/useKeyboardNavigation'
+
+// the arrow navigation is on (feature toggle KEYBOARD_NAVIGATION), unless a test turns it off
+const { keyboardNavigation } = vi.hoisted(() => ({ keyboardNavigation: { on: true } }))
+vi.mock('incyclist-services', async (importOriginal) => ({
+    ...(await importOriginal()),
+    useAppState: () => ({ hasFeature: (feature) => keyboardNavigation.on && feature === 'KEYBOARD_NAVIGATION' }),
+}))
+const KeyboardNavigation = ({ children }) => { useKeyboardNavigation(); return children }
+
 
 describe('SelectedDevice dimmed (kept, but not used while the ride falls back to another device)', ()=> {
 
@@ -98,10 +108,11 @@ describe('SelectedDevice T16 (switched off, device remembered)', ()=> {
 })
 
 describe('SelectedDevice keyboard', ()=> {
+    afterEach(() => { keyboardNavigation.on = true })
 
     test('the tile can be reached with the keyboard and Enter selects it', ()=> {
         const onClick = vi.fn()
-        const { getByText } = render(<SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={onClick} />)
+        const { getByText } = render(<KeyboardNavigation><SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={onClick} /></KeyboardNavigation>)
         const tile = getByText('Resistance').parentElement
 
         expect(tile.getAttribute('role')).toBe('button')
@@ -112,9 +123,18 @@ describe('SelectedDevice keyboard', ()=> {
 
     test('Enter on the toggle does not select the tile', ()=> {
         const onClick = vi.fn()
-        const { getByRole } = render(<SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={onClick} onUnselect={vi.fn()} />)
+        const { getByRole } = render(<KeyboardNavigation><SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={onClick} onUnselect={vi.fn()} /></KeyboardNavigation>)
 
         fireEvent.keyDown(getByRole('switch'), { key: 'Enter' })
         expect(onClick).not.toHaveBeenCalled()
+    })
+
+    test('without the arrow navigation the tile is not a Tab stop', ()=> {
+        keyboardNavigation.on = false
+        const { getByText } = render(<KeyboardNavigation><SelectedDevice title="Resistance" capability="control" deviceName="Tacx Flux" connectState="connected" onClick={vi.fn()} /></KeyboardNavigation>)
+        const tile = getByText('Resistance').parentElement
+
+        expect(tile.getAttribute('role')).toBeNull()
+        expect(tile.getAttribute('tabindex')).toBeNull()
     })
 })

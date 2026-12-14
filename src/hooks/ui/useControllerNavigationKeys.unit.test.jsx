@@ -3,12 +3,13 @@ import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
-import { keyboardClickProps } from './useKeyboardNavigation'
+import { keyboardClickProps, useKeyboardNavigation } from './useKeyboardNavigation'
 import { onControllerNavigation, useControllerNavigationKeys } from './useControllerNavigationKeys'
 
 const { navigation } = vi.hoisted(() => ({ navigation: { service: undefined } }))
 vi.mock('incyclist-services', () => ({
     useControllerNavigation: () => navigation.service,
+    useAppState: () => ({ hasFeature: (feature) => feature === 'CONTROLLER_NAVIGATION' }),
 }))
 vi.mock('gd-eventlog', () => ({
     EventLogger: class { logEvent() {} },
@@ -54,7 +55,9 @@ describe('onControllerNavigation', () => {
 
     test('select activates a focused tile like Enter', () => {
         const onClick = vi.fn()
-        render(<div {...keyboardClickProps(onClick)}>Tile</div>)
+        const Tile = () => <div {...keyboardClickProps(onClick)}>Tile</div>
+        const Navigation = ({ children }) => { useKeyboardNavigation(); return children }
+        render(<Navigation><Tile /></Navigation>)
         screen.getByRole('button').focus()
 
         onControllerNavigation('select')
