@@ -397,7 +397,7 @@ buttons move, A selects, B goes back) and is paused during a ride, where the but
 keys, so everything below applies to the controller too. This needs the feature toggle
 `CONTROLLER_NAVIGATION`; with it, the controller also navigates the ride menu while it is shown
 (`RideMenu` reports it to `RideDisplayService`), and a Zwift Click v2 uses Y (show/hide
-overlays) and B (observer event `open-menu`, the ride page opens the menu) during the ride.
+overlays, a long press toggles the cycling mode like `c`) and B (observer event `open-menu`, the ride page opens the menu) during the ride.
 
 What this means for new code:
 
